@@ -10,6 +10,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.inventory.api.exception.ResourceNotFoundException;
+import com.inventory.api.exception.DuplicateResourceException;
+
 import java.util.List;
 
 @Service
@@ -25,7 +28,9 @@ public class ProductService {
     public ProductResponse createProduct(ProductRequest request) {
 
         if (productRepository.existsBySku(request.sku())) {
-            throw new RuntimeException("SKU already exists");
+            throw new DuplicateResourceException(
+                    "A product with SKU " + request.sku() + " already exists"
+            );
         }
 
         Product product = new Product();
@@ -56,8 +61,9 @@ public class ProductService {
 
         Product product = productRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Product not found"));
-
+                        new ResourceNotFoundException(
+                                "Product not found with ID: " + id
+                        ));
         return mapToResponse(product);
     }
 
@@ -71,7 +77,10 @@ public class ProductService {
 
         if (!product.getSku().equals(request.sku())
                 && productRepository.existsBySku(request.sku())) {
-            throw new RuntimeException("SKU already exists");
+
+            throw new DuplicateResourceException(
+                    "A product with SKU " + request.sku() + " already exists"
+            );
         }
 
         product.setName(request.name());
@@ -90,7 +99,9 @@ public class ProductService {
 
         Product product = productRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Product not found"));
+                        new ResourceNotFoundException(
+                                "Product not found with ID: " + id
+                        ));
 
         productRepository.delete(product);
     }
