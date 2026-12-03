@@ -16,16 +16,18 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.inventory.api.exception.InsufficientStockException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleNotFound(
-            ResourceNotFoundException ex,
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ApiErrorResponse> handleInsufficientStock(
+            InsufficientStockException ex,
             HttpServletRequest request) {
 
         return buildResponse(
-                HttpStatus.NOT_FOUND,
+                HttpStatus.CONFLICT,
                 ex.getMessage(),
                 request.getRequestURI(),
                 null
