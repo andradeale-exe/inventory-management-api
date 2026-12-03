@@ -12,6 +12,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.FetchType;
+
 @Entity
 @Table(name = "products")
 public class Product {
@@ -44,8 +48,6 @@ public class Product {
     private Integer stock;
 
     @NotBlank(message = "Category is required")
-    @Column(nullable = false, length = 100)
-    private String category;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -57,6 +59,10 @@ public class Product {
     private List<StockMovement> stockMovements = new ArrayList<>();
     public Product() {
     }
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category categoryRelation;
 
     @PrePersist
     protected void onCreate() {
@@ -117,14 +123,6 @@ public class Product {
         this.stock = stock;
     }
 
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -132,4 +130,13 @@ public class Product {
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public Category getCategoryRelation() {
+        return categoryRelation;
+    }
+
+    public void setCategoryRelation(Category categoryRelation) {
+        this.categoryRelation = categoryRelation;
+    }
+
 }

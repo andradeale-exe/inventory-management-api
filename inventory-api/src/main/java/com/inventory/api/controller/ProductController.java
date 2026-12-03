@@ -15,6 +15,13 @@ import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import java.util.List;
 
 @RestController
@@ -67,12 +74,13 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/category/{category}")
+    @GetMapping("/category/{categoryId}")
     public ResponseEntity<List<ProductResponse>> getProductsByCategory(
-            @PathVariable String category) {
+            @PathVariable Long categoryId) {
 
         return ResponseEntity.ok(
-                productService.getProductsByCategory(category));
+                productService.getProductsByCategory(categoryId)
+        );
     }
 
     @GetMapping("/search")
@@ -86,16 +94,12 @@ public class ProductController {
     @GetMapping("/page")
     public ResponseEntity<Page<ProductResponse>> getProductsPaginated(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "id") String sortBy) {
+            @RequestParam(defaultValue = "5") int size) {
 
-        PageRequest pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(sortBy).ascending()
-        );
+        PageRequest pageRequest = PageRequest.of(page, size);
 
         return ResponseEntity.ok(
-                productService.getProductsPaginated(pageable));
+                productService.getProductsPaginated(pageRequest)
+        );
     }
 }

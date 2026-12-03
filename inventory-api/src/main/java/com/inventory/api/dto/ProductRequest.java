@@ -1,37 +1,31 @@
 package com.inventory.api.dto;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
 public record ProductRequest(
 
-        @NotBlank(message = "Name is required")
-        @Size(max = 100)
+        @NotBlank(message = "El nombre es obligatorio")
+        @Size(max = 150)
         String name,
 
-        @NotBlank(message = "Description is required")
         @Size(max = 500)
         String description,
 
-        @NotBlank(message = "SKU is required")
+        @NotBlank(message = "El SKU es obligatorio")
         @Size(max = 50)
         String sku,
 
-        @NotNull(message = "Price is required")
-        @DecimalMin(value = "0.01")
+        @NotNull(message = "El precio es obligatorio")
+        @DecimalMin(value = "0.01", message = "El precio debe ser mayor que cero")
         BigDecimal price,
 
-        @NotNull(message = "Stock is required")
-        @Min(0)
+        @NotNull(message = "El stock es obligatorio")
+        @Min(value = 0, message = "El stock no puede ser negativo")
         Integer stock,
 
-        @NotBlank(message = "Category is required")
-        String category
+        @NotNull(message = "La categoría es obligatoria")
+        @Positive(message = "El ID de categoría debe ser positivo")
+        Long categoryId
 
-) {
-}
+) {}

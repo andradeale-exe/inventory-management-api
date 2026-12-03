@@ -88,20 +88,25 @@ public class CategoryService {
         return mapToResponse(categoryRepository.save(category));
     }
 
+
     public void deleteCategory(Long id) {
 
-        Category category = findCategory(id);
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "No se encontró la categoría con ID: " + id
+                        )
+                );
 
-        if (productRepository.existsByCategoryIgnoreCase(
-                category.getName())) {
-
+        if (productRepository.existsByCategoryRelationId(id)) {
             throw new IllegalStateException(
-                    "Cannot delete category because it has associated products"
+                    "No se puede eliminar la categoría porque tiene productos asociados"
             );
         }
 
         categoryRepository.delete(category);
     }
+
 
     private Category findCategory(Long id) {
 
