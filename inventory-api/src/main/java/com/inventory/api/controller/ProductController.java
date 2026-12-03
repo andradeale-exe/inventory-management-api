@@ -22,6 +22,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.math.BigDecimal;
+
 import java.util.List;
 
 @RestController
@@ -102,4 +107,61 @@ public class ProductController {
                 productService.getProductsPaginated(pageRequest)
         );
     }
+
+    @GetMapping("/filter")
+    public ResponseEntity<Page<ProductResponse>> filterProducts(
+
+            @RequestParam(required = false)
+            String name,
+
+            @RequestParam(required = false)
+            Long categoryId,
+
+            @RequestParam(required = false)
+            BigDecimal minPrice,
+
+            @RequestParam(required = false)
+            BigDecimal maxPrice,
+
+            @RequestParam(required = false)
+            Integer minStock,
+
+            @RequestParam(required = false)
+            Integer maxStock,
+
+            @RequestParam(defaultValue = "0")
+            int page,
+
+            @RequestParam(defaultValue = "10")
+            int size,
+
+            @RequestParam(defaultValue = "createdAt")
+            String sortBy,
+
+            @RequestParam(defaultValue = "desc")
+            String direction
+    ) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "La página debe ser mayor o igual a 0 y el tamaño debe estar entre 1 y 100"
+            );
+        }
+
+        return ResponseEntity.ok(
+                productService.filterProducts(
+                        name,
+                        categoryId,
+                        minPrice,
+                        maxPrice,
+                        minStock,
+                        maxStock,
+                        page,
+                        size,
+                        sortBy,
+                        direction
+                )
+        );
+    }
+
 }
