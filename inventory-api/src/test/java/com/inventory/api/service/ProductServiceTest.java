@@ -27,6 +27,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import static org.mockito.ArgumentMatchers.anyLong;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
@@ -312,4 +321,250 @@ class ProductServiceTest {
 
         verify(productRepository, never()).delete(any(Product.class));
     }
+
+    @Test
+    void shouldFilterProductsSuccessfully() {
+        Page<Product> productPage = new PageImpl<>(
+                List.of(product),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(productRepository.findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        )).thenReturn(productPage);
+
+        Page<ProductResponse> result = productService.filterProducts(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                0,
+                10,
+                "name",
+                "asc"
+        );
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertEquals("Mechanical Keyboard", result.getContent().get(0).name());
+
+        verify(productRepository).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
+    }
+
+    @Test
+    void shouldUseDefaultSortFieldWhenSortFieldIsInvalid() {
+
+        Page<Product> productPage = new PageImpl<>(
+                List.of(product),
+                PageRequest.of(
+                        0,
+                        10,
+                        Sort.by(Sort.Direction.ASC, "createdAt")
+                ),
+                1
+        );
+
+        when(productRepository.findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        )).thenReturn(productPage);
+
+        Page<ProductResponse> result =
+                productService.filterProducts(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        0,
+                        10,
+                        "invalidField",
+                        "asc"
+                );
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+
+        verify(productRepository).findAll(
+                any(Specification.class),
+                argThat((Pageable pageable) ->
+                        pageable.getSort().getOrderFor("createdAt") != null
+                                && pageable.getSort().getOrderFor("invalidField") == null
+                )
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMinimumPriceIsGreaterThanMaximumPrice() {
+        assertThrows(IllegalArgumentException.class, () ->
+                productService.filterProducts(
+                        null,
+                        null,
+                        new BigDecimal("500.00"),
+                        new BigDecimal("100.00"),
+                        null,
+                        null,
+                        0,
+                        10,
+                        "name",
+                        "asc"
+                )
+        );
+
+        verify(productRepository, never()).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMinimumStockIsGreaterThanMaximumStock() {
+        assertThrows(IllegalArgumentException.class, () ->
+                productService.filterProducts(
+                        null,
+                        null,
+                        null,
+                        null,
+                        50,
+                        10,
+                        0,
+                        10,
+                        "name",
+                        "asc"
+                )
+        );
+
+        verify(productRepository, never()).findAll(
+                any(Specification.class),
+                any(Pageable.class)
+        );
+    }
+
+    @Test
+    void shouldSearchProductsByNameSuccessfully() {
+
+        when(productRepository.findByNameContainingIgnoreCase("Keyboard"))
+                .thenReturn(List.of(product));
+
+        List<ProductResponse> response =
+                productService.searchProducts("Keyboard");
+
+        assertNotNull(response);
+        assertEquals(1, response.size());
+        assertEquals("Mechanical Keyboard", response.get(0).name());
+
+        verify(productRepository)
+                .findByNameContainingIgnoreCase("Keyboard");
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenSearchHasNoResults() {
+
+        when(productRepository.findByNameContainingIgnoreCase("Laptop"))
+                .thenReturn(List.of());
+
+        List<ProductResponse> response =
+                productService.searchProducts("Laptop");
+
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
+    }
+
+    @Test
+    void shouldGetProductsByCategorySuccessfully() {
+
+        when(categoryRepository.findById(1L))
+                .thenReturn(Optional.of(category));
+
+        when(productRepository.findByCategoryRelationId(1L))
+                .thenReturn(List.of(product));
+
+        List<ProductResponse> response =
+                productService.getProductsByCategory(1L);
+
+        assertNotNull(response);
+        assertEquals(1, response.size());
+        assertEquals("Mechanical Keyboard", response.get(0).name());
+        assertEquals(1L, response.get(0).categoryId());
+
+        verify(productRepository).findByCategoryRelationId(1L);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenGettingProductsFromNonExistingCategory() {
+
+        when(categoryRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> productService.getProductsByCategory(99L)
+        );
+
+        verify(productRepository, never())
+                .findByCategoryRelationId(anyLong());
+    }
+
+    @Test
+    void shouldGetProductsPaginatedSuccessfully() {
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Product> productPage = new PageImpl<>(
+                List.of(product),
+                pageable,
+                1
+        );
+
+        when(productRepository.findAll(pageable))
+                .thenReturn(productPage);
+
+        Page<ProductResponse> response =
+                productService.getProductsPaginated(pageable);
+
+        assertNotNull(response);
+        assertEquals(1, response.getTotalElements());
+        assertEquals(1, response.getTotalPages());
+        assertEquals(0, response.getNumber());
+        assertEquals(10, response.getSize());
+
+        assertEquals(
+                "Mechanical Keyboard",
+                response.getContent().get(0).name()
+        );
+
+        verify(productRepository).findAll(pageable);
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenNoProductsExist() {
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Product> emptyPage = new PageImpl<>(
+                List.of(),
+                pageable,
+                0
+        );
+
+        when(productRepository.findAll(pageable))
+                .thenReturn(emptyPage);
+
+        Page<ProductResponse> response =
+                productService.getProductsPaginated(pageable);
+
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
+        assertEquals(0, response.getTotalElements());
+    }
+
 }
