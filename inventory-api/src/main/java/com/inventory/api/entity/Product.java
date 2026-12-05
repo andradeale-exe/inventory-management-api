@@ -47,7 +47,6 @@ public class Product {
     @Column(nullable = false)
     private Integer stock;
 
-    @NotBlank(message = "Category is required")
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -28,18 +28,27 @@ public class Category {
     private String name;
 
     @Size(max = 255)
+    @Column(length = 255)
     private String description;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
     private LocalDateTime createdAt;
 
+    // Constructor vacío requerido por JPA
     public Category() {
     }
 
+    // Se ejecuta antes de insertar una categoría
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
+
+    // Getters y setters
 
     public Long getId() {
         return id;
